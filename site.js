@@ -58,6 +58,8 @@ if(hz.length){
  hz.forEach(d=>d.addEventListener('toggle',()=>{if(!d.open){$$('video',d).forEach(v=>v.pause());return}hz.forEach(x=>{if(x!==d)x.open=false});history.replaceState(null,'','#'+d.id);hizala(d)}));
 }
 const secili=(b,g)=>$$('button',g).forEach(x=>x.setAttribute('aria-pressed',x===b)),para=n=>n.toLocaleString('tr-TR')+' ₺';
+$$('.adim').forEach(g=>{const b=$$('button',g),e=$$('.mk-e',g.closest('.os'));b.forEach((x,i)=>x.onclick=()=>{secili(x,g);e.forEach((y,j)=>y.classList.toggle('on',i===j))})});
+$$('button.isk-dg').forEach((d,_,h)=>d.onclick=()=>{const a=d.closest('.gosteri').classList.toggle('iskelet');h.forEach(x=>{x.setAttribute('aria-pressed',a);x.textContent=a?'Gerçek hâlini göster':'İskeleti göster'})});
 $$('.orn-sec').forEach(g=>{const b=$$('button',g),k=$$('.orn',g.closest('.ic'));b.forEach((x,i)=>x.onclick=()=>{secili(x,g);k.forEach((y,j)=>y.hidden=i!==j)})});
 
 /* demlik: atolyede yer ayirtma */
@@ -140,6 +142,7 @@ function deniz(hd,alan){const t=$('canvas',hd),c=t.getContext('2d'),yz=$('.yuzen
  alan.addEventListener('pointerdown',e=>{const r=t.getBoundingClientRect();if(e.clientY>r.top)vur(e.clientX-r.left,14)},{passive:true});
  return k=>vur(yz.offsetLeft+yz.offsetWidth/2,k)}
 if($('#hakdeniz'))deniz($('#hakdeniz'),$('.hak'));
+if($('#sdeniz'))deniz($('#sdeniz'),$('.sss'));
 
 /* hakkimizda: maskot ipi izleyerek dipten yuzeye cikar */
 const yol=$('#yol');

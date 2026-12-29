@@ -4,7 +4,33 @@ const sinir=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
 /* baslik ve menu */
 const ust=$('.ust'),menu=$('#menu');
-$('.mdg').onclick=()=>menu.showModal();$('.kp',menu).onclick=()=>menu.close();$$('a',menu).forEach(a=>a.addEventListener('click',()=>menu.close()));
+const mdg=$('.mdg'),acikMi=()=>document.documentElement.classList.contains('menulu');
+// menu acilinca gecmise bir adim eklenir: telefonun geri tusu sayfadan cikmaz, menuyu kapatir
+const menuYap=a=>{document.documentElement.classList.toggle('menulu',a);menu.inert=!a;[$('main'),$('.wf')].forEach(x=>x.inert=a);mdg.setAttribute('aria-expanded',a);mdg.setAttribute('aria-label',a?'Menüyü kapatın':'Menüyü açın')};
+const menuKapat=()=>{if(!acikMi())return;menuYap(false);if(history.state?.menu)history.back()};
+if(history.state?.menu)history.replaceState(null,'');
+mdg.onclick=()=>{if(acikMi())return menuKapat();history.pushState({menu:1},'');menuYap(true)};
+addEventListener('popstate',()=>{if(acikMi())menuYap(false)});
+addEventListener('pageshow',e=>{if(e.persisted)menuYap(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')menuKapat()});
+matchMedia('(min-width:1180px)').addEventListener('change',menuKapat);
+// arkadaki sayfa kaymasin (iPhone'da overflow yetmiyor)
+[menu,ust].forEach(x=>x.addEventListener('touchmove',e=>{if(acikMi()&&menu.scrollHeight<=menu.clientHeight+1)e.preventDefault()},{passive:false}));
+// sayfaya giderken menunun gecmis adimi yerine yeni sayfa yazilir, geri tusu bir kez basinca doner
+const git=u=>history.state?.menu?location.replace(u):location.href=u;
+$$('nav a',menu).concat($('.marka')).forEach(a=>a.addEventListener('click',e=>{if(!acikMi())return;if(a.pathname===location.pathname){e.preventDefault();menuKapat()}else if(sakin){e.preventDefault();git(a.href)}}));
+
+/* WhatsApp dugmesi: altinda yazi, dugme ya da form varsa cekilir */
+const wf=$('.wf');
+if(wf){let z=0;
+ const dolu=()=>{const R={l:innerWidth-78,t:innerHeight-78,r:innerWidth-10,b:innerHeight-10},kes=r=>r.width&&r.left<R.r&&r.right>R.l&&r.top<R.b&&r.bottom>R.t,G=new Set();
+  for(const x of[R.l,(R.l+R.r)/2,R.r])for(const y of[R.t,(R.t+R.b)/2,R.b])document.elementsFromPoint(x,y).forEach(e=>{if(!wf.contains(e))G.add(e)});
+  for(const e of G){if(e.closest('.uzak,.duraklar,#menu'))continue;if(e.matches('button,input,summary .w>*,output,.dg,.parca a,.kn,.kumanda *'))return true;
+   for(const n of e.childNodes)if(n.nodeType===3&&n.data.trim()){const g=document.createRange();g.selectNodeContents(n);if([...g.getClientRects()].some(kes))return true}}
+  return false};
+ const bak=()=>{z=0;if(!genis.matches)wf.classList.toggle('cekil',dolu())},sor=(t=90)=>{if(!z)z=setTimeout(bak,t)};
+ addEventListener('scroll',()=>sor(),{passive:true});addEventListener('resize',()=>sor());document.fonts.ready.then(bak);addEventListener('load',bak);
+ ['click','toggle','focusout'].forEach(o=>document.addEventListener(o,()=>{setTimeout(bak,350);setTimeout(bak,950)},true))}
 
 /* gorunen videolar oynar, gorunmeyen durur */
 // telefonda ayni goruntunun kucuk dosyasi (video/*_tel.mp4) iner, internet paketini yormaz
@@ -22,29 +48,50 @@ function ciz(){
 }
 let bek=0;addEventListener('scroll',()=>{if(!bek){bek=1;requestAnimationFrame(()=>{bek=0;ciz()})}},{passive:true});addEventListener('resize',ciz);ciz();
 
-/* acilis: durbun. Genis ekranda imleci izler; telefonda ortada durur, parmak carsiyi kaydirir. Dokunan yoksa dukkanlari kendi gezer. */
+/* acilis: durbun. Genis ekranda imleci izler; telefonda parmakla tutulup her yone gezdirilir, birakilan yerde kalir, kenarda carsi da kayar. Uzun sure dokunulmazsa dukkanlari kendi gezer. */
 if(acilis){
  const uz=$('.uzak',acilis),db=$('.durbun',acilis),nt=$('.net',db),ad=$('.kimlik b',db),tb=$('.tabela',db),D=$$('.duraklar a',acilis).map(a=>({a,x:+a.dataset.x})),YER=556;
  const isim=(new URLSearchParams(location.search).get('ad')||'').replace(/\s+/g,' ').trim().slice(0,24);if(isim){tb.textContent=isim;tb.style.fontSize=Math.min(29,430/tb.textContent.length)+'px'}
  let W,H,s,m,d,ust0,cy,dar,X=D[0].x,Y=YER,hx=X,hy=Y,sira=0,sonra=0,elde=0,r=0,o=0,simdi=null;
- const olc=()=>{W=acilis.clientWidth;H=acilis.clientHeight;const alt=H-$('.sozler').offsetHeight,bos=alt-76-40;dar=W<900;d=Math.max(150,Math.min(dar?W*.53:Math.min(400,W*.255),bos,H*.46));cy=76+Math.max(d/2+6,bos/2);s=Math.max(W/1920,cy/YER,dar?.5:0);ust0=cy-YER*s;m=d/262;db.style.setProperty('--d',d+'px');uz.style.width=1920*s+'px';uz.style.height=1080*s+'px'};
+ // telefon: px,py durbunun ekrandaki yeri; kx carsinin kaymasi; tur = kendi gezintisi
+ let px=null,py,kx=0,ky=0,tur=1,tut=null,kal=0,ip=0,mx,ny,xy;const yarim=()=>d*.87+3;
+ const olc=()=>{W=acilis.clientWidth;H=acilis.clientHeight;const alt=H-$('.sozler').offsetHeight,bos=alt-76-40;dar=W<900;d=dar?Math.min(W*.31,bos):Math.max(150,Math.min(Math.min(400,W*.255),bos,H*.46));cy=76+Math.max(d/2+6,bos/2);s=Math.max(W/1920,cy/YER,dar?.5:0);ust0=cy-YER*s;m=d/(dar?236:262);if(dar){mx=yarim();ny=78+d/2;xy=Math.max(ny,alt-d/2-44);px=sinir(px??W/2,mx,W-mx);kx=sinir(px-X*s,W-1920*s,0);px=sinir(X*s+kx,mx,W-mx);py=sinir(ust0-ky+Y*s,ny,xy)}db.style.setProperty('--d',d+'px');uz.style.width=1920*s+'px';uz.style.height=1080*s+'px'};
  // carsi noktasi -> ekran: genis ekranda sahne sabit, telefonda durbun ortada
- const kay=()=>dar?sinir(W/2-X*s,W-1920*s,0):(W-1920*s)*X/1920;
- const yaz=()=>{const k=kay(),x=X*s+k,y=ust0+Y*s;uz.style.transform=`translate3d(${k.toFixed(1)}px,${ust0.toFixed(1)}px,0)`;db.style.transform=`translate3d(${(x-d*.81).toFixed(1)}px,${(y-d/2).toFixed(1)}px,0)`;nt.style.transform=`translate3d(${(d*.81-X*m).toFixed(1)}px,${(d/2-Y*m).toFixed(1)}px,0) scale(${m.toFixed(4)})`;
+ const kay=()=>dar?kx:(W-1920*s)*X/1920;
+ const yaz=()=>{const k=kay(),x=X*s+k,u0=dar?ust0-ky:ust0,y=u0+Y*s;uz.style.transform=`translate3d(${k.toFixed(1)}px,${u0.toFixed(1)}px,0)`;db.style.transform=`translate3d(${(x-d*.81).toFixed(1)}px,${(y-d/2).toFixed(1)}px,0)`;nt.style.transform=`translate3d(${(d*.81-X*m).toFixed(1)}px,${(d/2-Y*m).toFixed(1)}px,0) scale(${m.toFixed(4)})`;
   const b=D.find(q=>Math.abs(q.x-X)<175&&Math.abs(Y-YER)<190)||null;if(b!==simdi){simdi=b;if(b){db.href=b.a.href;ad.textContent=b.a.textContent}else db.removeAttribute('href');db.classList.toggle('yandi',b===D.at(-1))}};
- const git=(q,z=performance.now())=>{hx=q.x;hy=YER;sira=D.indexOf(q);sonra=z+4200};
+ const git=(q,z=performance.now())=>{tur=1;hx=q.x;hy=YER;sira=D.indexOf(q);sonra=z+4200};
+ const tel=(z,dt)=>{
+  if(tut){if(tut.oynadi){const g=1-Math.exp(-dt*14);kal+=(tut.kal-kal)*g;/* durbun yukselince carsi da yukselir, bakilan dukkan degismez */ky+=(Math.max(tut.ky,Math.min(tut.kal,d*.6))-ky)*g;const x=tut.x+tut.dx;px=sinir(x,mx,W-mx);py=sinir(tut.y+tut.dy-kal,ny,xy);
+    // kenara yaslaninca carsi yavasca kayar
+    const v=sinir((mx+16-x)/60)-sinir((x-(W-mx-16))/60);kx=sinir(kx+v*300*dt,W-1920*s,0)}}
+  else if(ip){const t=(z-ip.z)/1900;if(t>=1){px=ip.x;py=ip.y;ip=0}else{px=ip.x+Math.sin(t*Math.PI*2)*30;py=ip.y-Math.sin(t*Math.PI)*22}}
+  else if(tur){const f=sakin?1:1-Math.exp(-dt*2.3),k=sinir(W/2-hx*s,W-1920*s,0);kx+=(k-kx)*f;px+=(hx*s+k-px)*f;ky-=ky*f;py+=(sinir(ust0+YER*s,ny,xy)-py)*f}
+  X=(px-kx)/s;Y=(py-ust0+ky)/s;yaz()};
  const don=z=>{const dt=Math.min(.05,(z-o)/1000);o=z;if(!elde&&!sakin&&z>sonra)git(D[(sira+1)%D.length],z);
+  if(dar){tel(z,dt);r=requestAnimationFrame(don);return}
   const f=sakin?1:1-Math.exp(-dt*(elde?13:3.1));X+=(hx-X)*f;Y+=(hy-Y)*f;yaz();r=requestAnimationFrame(don)};
  olc();yaz();acilis.classList.add('hazir');setTimeout(()=>acilis.classList.add('bitti'),2600);sonra=performance.now()+3600;addEventListener('resize',()=>{olc();yaz()});document.fonts.ready.then(()=>{olc();yaz()});
  new IntersectionObserver(l=>{const v=l.at(-1).isIntersecting;if(v&&!r){o=performance.now();sonra=Math.max(sonra,o+1500);r=requestAnimationFrame(don)}else if(!v&&r){cancelAnimationFrame(r);r=0}}).observe(acilis);
- const birak=(t=1600)=>{elde=0;sonra=performance.now()+t;let e=1e9;D.forEach((q,i)=>{const u=Math.abs(q.x-X);if(u<e){e=u;sira=i}});if(dar)git(D[sira])};
+ const birak=(t=1600)=>{elde=0;sonra=performance.now()+t;let e=1e9;D.forEach((q,i)=>{const u=Math.abs(q.x-X);if(u<e){e=u;sira=i}})};
  let bx=0,bX=0,cekti=0;
- acilis.addEventListener('pointermove',e=>{if(!dar&&e.pointerType==='mouse'){elde=1;const k=acilis.getBoundingClientRect();hx=sinir((e.clientX-k.left)*1920/W,120,1800);hy=sinir((e.clientY-k.top-ust0)/s,Math.min(YER,Math.max(YER-230,(80+d*.56-ust0)/s)),YER+40) /* durbun menunun ustune cikmaz */}
+ acilis.addEventListener('pointermove',e=>{if(dar)return;if(e.pointerType==='mouse'){elde=1;const k=acilis.getBoundingClientRect();hx=sinir((e.clientX-k.left)*1920/W,120,1800);hy=sinir((e.clientY-k.top-ust0)/s,Math.min(YER,Math.max(YER-230,(80+d*.56-ust0)/s)),YER+40) /* durbun menunun ustune cikmaz */}
   else if(elde){const f=e.clientX-bx;if(Math.abs(f)>8)cekti=1;hx=sinir(bX-f/m,D[0].x-90,D.at(-1).x+90)}});
- acilis.addEventListener('pointerdown',e=>{cekti=0;if(e.pointerType==='mouse'&&!dar)return;if(e.target.closest('.cift'))return;elde=1;bx=e.clientX;bX=X;hy=YER});
- ['pointerup','pointercancel'].forEach(t=>acilis.addEventListener(t,e=>{if(elde&&(dar||e.pointerType!=='mouse'))birak(5200)}));
+ acilis.addEventListener('pointerdown',e=>{cekti=0;if(e.pointerType==='mouse'||dar)return;if(e.target.closest('.cift'))return;elde=1;bx=e.clientX;bX=X;hy=YER});
+ ['pointerup','pointercancel'].forEach(t=>acilis.addEventListener(t,e=>{if(elde&&!dar&&e.pointerType!=='mouse')birak(5200)}));
  acilis.addEventListener('pointerleave',e=>{if(elde&&!dar)birak()});
- acilis.addEventListener('click',e=>{if(cekti){e.preventDefault();e.stopPropagation();cekti=0}},true);
+ acilis.addEventListener('click',e=>{if(cekti){e.preventDefault();e.stopPropagation();cekti=0}else if(dar&&!db.href&&e.target.closest('.durbun')){birak(9000);git(D[sira]);sonra=performance.now()+9000} /* bos yere dokununca en yakin dukkana bakar */},true);
+ // telefon: durbunu tutup gezdirme. Durbunun disi tarayiciya kalir, sayfa normal kayar (site.css touch-action)
+ db.addEventListener('pointerdown',e=>{if(!dar||!e.isPrimary||e.button)return;ip=0;nokta.classList.remove('on');elde=1;tur=0;kal=0;const y=e.clientY-acilis.getBoundingClientRect().top;
+  // parmak goruntuyu kapatmasin: durbun parmagin ustune yukselir
+  tut={ky,x:e.clientX,y,x0:e.clientX,y0:y,dx:px-e.clientX,dy:py-y,kal:Math.max(0,d/2+20-(y-py)),z:performance.now(),oynadi:0};db.setPointerCapture(e.pointerId)});
+ db.addEventListener('pointermove',e=>{if(!tut||!e.isPrimary)return;tut.x=e.clientX;tut.y=e.clientY-acilis.getBoundingClientRect().top;if(!tut.oynadi&&Math.hypot(tut.x-tut.x0,tut.y-tut.y0)>7)tut.oynadi=cekti=1});
+ ['pointerup','pointercancel'].forEach(t=>db.addEventListener(t,e=>{if(!tut||!e.isPrimary)return;if(performance.now()-tut.z>600)cekti=1;tut=null;birak(9000)}));
+ db.addEventListener('contextmenu',e=>{if(dar)e.preventDefault()});db.addEventListener('dragstart',e=>e.preventDefault());
+ // ilk giriste bir kez: kucuk hareket ve parmak izi, suruklenebildigini gosterir
+ const nokta=document.createElement('i');nokta.className='ipucu';db.append(nokta);
+ let gordu=sakin;try{gordu=gordu||localStorage.durbun}catch{}
+ if(dar&&!gordu){sonra+=2600;setTimeout(()=>{if(elde||!dar||scrollY>200)return;ip={z:performance.now(),x:px,y:py};nokta.classList.add('on');setTimeout(()=>nokta.classList.remove('on'),1750);try{localStorage.durbun=1}catch{}},2300)}
  D.forEach(q=>{q.a.addEventListener('focus',()=>{elde=0;git(q);sonra=Infinity});q.a.addEventListener('blur',()=>{sonra=performance.now()+1500})});
 }
 
@@ -106,7 +153,7 @@ if(isl){
  const yaz=()=>{const a=isl.value.replace(/\s+/g,' ').trim(),n=iht.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.m).filter(Boolean);
   const ne=n.length?(n.length>1?n.slice(0,-1).join(', ')+' ve '+n.at(-1):n[0])+' için bilgi almak istiyorum.':'bana hangi hizmetin uygun olduğunu konuşmak istiyorum.';
   const m=`Merhaba, ${a?a+' adına yazıyorum. '+ne[0].toLocaleUpperCase('tr')+ne.slice(1):ne}`;const o=$('#mesaj');if(o.textContent!==m){o.textContent=m;if(!sakin){o.classList.remove('yeni');void o.offsetWidth;o.classList.add('yeni')}}
-  $('.deniz').style.setProperty('--su',Math.min(60,(a?18:0)+n.length*14)+'px');[wa,$('.alt-wa')].forEach(x=>{if(x)x.href=x.href.split('?')[0]+'?text='+encodeURIComponent(m)})};
+  $('.deniz').style.setProperty('--su',Math.min(60,(a?18:0)+n.length*14)+'px');wa.href=wa.href.split('?')[0]+'?text='+encodeURIComponent(m);if(wf){wf.dataset.genel??=wf.href;wf.href=a||n.length?wa.href:wf.dataset.genel}};
  iht.forEach(b=>b.onclick=()=>{const a=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',a);if(a)iht.forEach(x=>{if(!b.dataset.m!==!x.dataset.m)x.setAttribute('aria-pressed',false)});sicra(a?9:-6);yaz()});
  isl.addEventListener('input',()=>{sicra(2.5);yaz()});isl.value=prmAd;iht.find(b=>b.dataset.m&&b.dataset.m===prm.get('ne'))?.click();yaz();
  $('#dm').addEventListener('click',()=>{const k=$('#kopya');navigator.clipboard?.writeText($('#mesaj').textContent).then(()=>k.textContent='Mesajınız kopyalandı. Instagram’da yapıştırıp gönderin.',()=>k.textContent='Kopyalanamadı. Mesajı seçip kendiniz kopyalayabilirsiniz.')});
@@ -171,7 +218,7 @@ if(sl){const B=$$('button',sl),sg=$('.s-sag'),bl=$('.s-balon');
 const kok=document.documentElement,RENK={'demlik-kahve':['#f6b41a','#2a1210','#ffe08a'],'erkin-bozdag-mimarlik':['#2c2520','#fff','#c98b5a'],'zihnimin-aynasi':['#23265c','#fff','#ffc72c']},AD={'demlik-kahve':'Demlik Kahve','erkin-bozdag-mimarlik':'Erkin Bozdağ Mimarlık','zihnimin-aynasi':'Zihnimin Aynası'};
 $$('#menu nav a').forEach(a=>AD[a.pathname.split('/').pop().replace('.html','')]=a.textContent);
 function dalga(ad,[z,y,on],cikis,bitti){
- $('#dalga')?.remove();const t=document.createElement('canvas');t.id='dalga';t.className=cikis?'':'kapat';t.setAttribute('aria-hidden','true');(menu.open?menu:document.body).append(t);
+ $('#dalga')?.remove();const t=document.createElement('canvas');t.id='dalga';t.className=cikis?'':'kapat';t.setAttribute('aria-hidden','true');document.body.append(t);
  const o=Math.min(devicePixelRatio||1,1.5),W=t.width=innerWidth*o,H=t.height=innerHeight*o,c=t.getContext('2d'),g=Math.min(H*.05,W*.06),sure=(cikis?1020:780)*(genis.matches?1:.55),bas=performance.now();
  let p=Math.min(W*.115,150*o);const yazi=()=>c.font=`800 ${p}px "Bricolage Grotesque",sans-serif`;yazi();const en=c.measureText(ad).width;if(en>W*.86)p*=W*.86/en;
  const kenar=(k,f,ters)=>{for(let i=0;i<=40;i++){const x=W*(ters?40-i:i)/40;c.lineTo(x,k+g*Math.sin(x/W*7+f)+g*.4*Math.sin(x/W*15-f*1.4))}};
@@ -188,6 +235,6 @@ if(!sakin){
  if(v&&kok.classList.contains('dalgali'))document.fonts.load('800 80px "Bricolage Grotesque"').catch(()=>{}).then(()=>{dalga(v.ad,RK(v.s),1,t=>t.remove());requestAnimationFrame(()=>requestAnimationFrame(()=>kok.classList.remove('dalgali')))});
  addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.origin!==location.origin||a.pathname===location.pathname)return;
   const s=a.pathname.split('/').pop().replace('.html','')||'index',ad=AD[s];if(!ad)return;e.preventDefault();
-  dalga(ad,RK(s),0,()=>{try{sessionStorage.dalga=JSON.stringify({s,ad,z:RK(s)[0],t:Date.now()})}catch{}location.href=a.href})});
+  dalga(ad,RK(s),0,()=>{try{sessionStorage.dalga=JSON.stringify({s,ad,z:RK(s)[0],t:Date.now()})}catch{}git(a.href)})});
  addEventListener('pageshow',e=>{if(e.persisted){$('#dalga')?.remove();kok.classList.remove('dalgali')}});
 }

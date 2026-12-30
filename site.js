@@ -17,8 +17,9 @@ matchMedia('(min-width:1180px)').addEventListener('change',menuKapat);
 // arkadaki sayfa kaymasin (iPhone'da overflow yetmiyor)
 [menu,ust].forEach(x=>x.addEventListener('touchmove',e=>{if(acikMi()&&menu.scrollHeight<=menu.clientHeight+1)e.preventDefault()},{passive:false}));
 // sayfaya giderken menunun gecmis adimi yerine yeni sayfa yazilir, geri tusu bir kez basinca doner
+const yolu=x=>x.pathname.replace(/(index)?\.html$/,'');
 const git=u=>history.state?.menu?location.replace(u):location.href=u;
-$$('nav a',menu).concat($('.marka')).forEach(a=>a.addEventListener('click',e=>{if(!acikMi())return;if(a.pathname===location.pathname){e.preventDefault();menuKapat()}else if(sakin){e.preventDefault();git(a.href)}}));
+$$('nav a',menu).concat($('.marka')).forEach(a=>a.addEventListener('click',e=>{if(!acikMi())return;if(yolu(a)===yolu(location)){e.preventDefault();menuKapat()}else if(sakin){e.preventDefault();git(a.href)}}));
 
 /* WhatsApp dugmesi: altinda yazi, dugme ya da form varsa cekilir */
 const wf=$('.wf');
@@ -215,7 +216,7 @@ if(sl){const B=$$('button',sl),sg=$('.s-sag'),bl=$('.s-balon');
  $('#kendi').addEventListener('submit',e=>{e.preventDefault();const g=$('#ksoru'),m=g.value.replace(/\s+/g,' ').trim();if(!m){g.focus();return}open(`https://wa.me/${e.target.dataset.wa}?text=${encodeURIComponent('Merhaba, bir sorum var: '+m)}`,'_blank','noopener')})}
 
 /* sayfalar arasi gecis: deniz yukselir, gidilen sayfanin adini gosterir, yeni sayfada cekilir */
-const kok=document.documentElement,RENK={'demlik-kahve':['#f6b41a','#2a1210','#ffe08a'],'erkin-bozdag-mimarlik':['#2c2520','#fff','#c98b5a'],'zihnimin-aynasi':['#23265c','#fff','#ffc72c']},AD={'demlik-kahve':'Demlik Kahve','erkin-bozdag-mimarlik':'Erkin Bozdağ Mimarlık','zihnimin-aynasi':'Zihnimin Aynası'};
+const kok=document.documentElement,RENK={'demlik-kahve':['#f6b41a','#2a1210','#ffe08a'],'erkin-bozdag-mimarlik':['#2c2520','#fff','#c98b5a'],'zihnimin-aynasi':['#23265c','#fff','#ffc72c'],'sicak-nokta':['#d63c14','#fff','#ffc233']},AD={'demlik-kahve':'Demlik Kahve','erkin-bozdag-mimarlik':'Erkin Bozdağ Mimarlık','zihnimin-aynasi':'Zihnimin Aynası','sicak-nokta':'Sıcak Nokta'};
 $$('#menu nav a').forEach(a=>AD[a.pathname.split('/').pop().replace('.html','')]=a.textContent);
 function dalga(ad,[z,y,on],cikis,bitti){
  $('#dalga')?.remove();const t=document.createElement('canvas');t.id='dalga';t.className=cikis?'':'kapat';t.setAttribute('aria-hidden','true');document.body.append(t);
@@ -233,7 +234,7 @@ const RK=s=>RENK[s]||['#1437d7','#fff','#45c4ff'];
 if(!sakin){
  let v=null;try{v=JSON.parse(sessionStorage.dalga||'null');sessionStorage.removeItem('dalga')}catch{}
  if(v&&kok.classList.contains('dalgali'))document.fonts.load('800 80px "Bricolage Grotesque"').catch(()=>{}).then(()=>{dalga(v.ad,RK(v.s),1,t=>t.remove());requestAnimationFrame(()=>requestAnimationFrame(()=>kok.classList.remove('dalgali')))});
- addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.origin!==location.origin||a.pathname===location.pathname)return;
+ addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.origin!==location.origin||yolu(a)===yolu(location))return;
   const s=a.pathname.split('/').pop().replace('.html','')||'index',ad=AD[s];if(!ad)return;e.preventDefault();
   dalga(ad,RK(s),0,()=>{try{sessionStorage.dalga=JSON.stringify({s,ad,z:RK(s)[0],t:Date.now()})}catch{}git(a.href)})});
  addEventListener('pageshow',e=>{if(e.persisted){$('#dalga')?.remove();kok.classList.remove('dalgali')}});

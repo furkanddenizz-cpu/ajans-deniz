@@ -63,7 +63,7 @@ function acilis(){const z=simdi(),D=N.map(n=>({n,d:durum(n,z)})),herkes=D.filter
  ${ORNEK?'<p class="ornek">Örnek gösterim: Bornova, perşembe 07.24</p>':''}${not}
  <section class="kart${acik.length?'':' kapali'}"><a class="kartbag" href="#/n/${hedef.id}" aria-label="${hedef.ad}, ayrıntılar"></a><p>${ust}</p><h2>${bas}</h2><p class="yan">${alt}</p>${KASE}${dug}</section>
  <p class="nerede" role="status">${mesaj||(konum?(konum.ad?konum.ad+' merkezine göre':'Bulunduğunuz yere göre'):'Konumunuz telefonunuzda kalır')}<button data-is="ilce">İlçe seç</button></p>${liste}
- <a class="tum" href="#/harita">13 noktanın hepsi haritada</a>`.replace('13 nokta',N.length+' nokta')}
+ <a class="tum" href="#/harita">13 noktanın hepsi haritada</a>${kurulu||ICTE?'':'<a class="tum" href="#/bilgi">Telefonunuza yükleyin</a>'}`.replace('13 nokta',N.length+' nokta')}
 function nokta(id){const n=N.find(x=>x.id===id);if(!n){location.hash='#/';return}
  const z=simdi(),d=durum(n,z),kap=d.k==='acik'?'':' kapali';
  const sat=n.son?`${saatDuzen(n.bas)} - ${saatDuzen(n.son)}`:n.tur==='corba'?'07.00’de başlar. Bitiş saati yazılmamış, erken gidin.':'11.30’da başlar, yemek bitince kapanır.';
@@ -76,9 +76,15 @@ function nokta(id){const n=N.find(x=>x.id===id);if(!n){location.hash='#/';return
  ${n.tur==='kayitli'?'<a class="kayitol" href="tel:+902322939791">Kayıt için arayın: 0232 293 97 91</a>':''}
  <p class="kay">Dağıtan: ${n.dagitan}. Kaynak: ${n.kaynak}.${n.yak?' Haritadaki yeri yaklaşıktır, adrese göre gidin.':''} <a href="${posta}">Bilgi yanlışsa bildirin</a></p>
  <div class="eylem"><a class="dugme" href="${yol(n)}" target="_blank" rel="noopener">Yolu göster</a><button class="dugme w" data-is="gonder" data-id="${n.id}">Gönder</button></div>`}
-function bilgi(){const ios=/iPhone|iPad/.test(navigator.userAgent),kurulu=matchMedia('(display-mode: standalone)').matches;
+const ICTE=self!==top,ios=/iPhone|iPad/.test(navigator.userAgent),kurulu=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,SOSYAL=/Instagram|FBAN|FBAV/.test(navigator.userAgent);
+const PAYLAS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',EKLE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+function yukle(){if(kurulu)return'';if(ICTE)return'<h2>Telefonunuza yükleyin</h2><p>Yandaki karekodu telefonunuzun kamerasıyla okutun.</p>';
+ if(SOSYAL)return`<h2>Telefonunuza yükleyin</h2><p>Şu an ${/Instagram/.test(navigator.userAgent)?'Instagram':'Facebook'} içindesiniz. Üstteki üç noktaya dokunup “${ios?'Safari’de aç':'Chrome’da aç'}” ya da “Tarayıcıda aç”ı seçin, sonra buraya dönün.</p>`;
+ if(ios)return`<h2>Telefonunuza yükleyin</h2><ol class="adim"><li>${PAYLAS}<span>Safari’de <b>Paylaş</b> düğmesine dokunun</span></li><li>${EKLE}<span><b>Ana Ekrana Ekle</b>’yi seçin</span></li></ol>`;
+ return'<h2>Telefonunuza yükleyin</h2><p>Mağazaya girmeden ana ekranınıza eklenir, internet yokken de listeyi gösterir.</p><button class="dugme" data-is="kur">Ana ekrana ekle</button><p id="kurnot" role="status"></p>'}
+function bilgi(){
  $('#ekran').innerHTML=`<div class="ustcubuk"><a class="geri" href="#/" data-is="geri" aria-label="Geri"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></a><h1>Bilgi</h1></div><div class="metin">
- ${kurulu?'':`<h2>Ana ekrana ekleyin</h2><p>${ios?'Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokunun.':'Uygulama gibi açılır, internet yokken de listeyi gösterir.'}</p>${ios?'':'<button class="dugme" data-is="kur">Ana ekrana ekle</button><p id="kurnot" role="status"></p>'}`}
+ ${yukle()}
  <h2>Renkler ne demek?</h2><p class="anlam"><span class="et corba">Ücretsiz</span> Herkes alabilir</p><p class="anlam"><span class="et lokanta">25 TL</span> Herkes yiyebilir, ucuzdur</p><p class="anlam"><span class="et kayitli">Kayıtlıya</span> Önce belediyeye kaydolmak gerekir</p>
  <h2>Kayıt nasıl olunur?</h2><p>Kimliğinizle Aşevleri Şube Müdürlüğü’ne başvurun: Aydoğdu Mah. 1263 Sok. No:1/C, Buca. Belediye durumunuzu inceleyip karar verir.</p><a class="dugme w" href="tel:+902322939791">0232 293 97 91’i ara</a><a class="dugme w" href="tel:153">Belediye 153’ü ara</a>
  <h2>Bilgiler nereden?</h2><p>Belediye sayfalarından ve haberlerden, ${window.SON_KONTROL} tarihinde derlendi. Her noktada kaynağı yazar. Belediyelerin resmî uygulaması değildir, saatler değişebilir.</p>
@@ -88,7 +94,7 @@ function bilgi(){const ios=/iPhone|iPad/.test(navigator.userAgent),kurulu=matchM
 let harita,isaret=[],ben;const RENK={ucretsiz:'corba',ucuz:'lokanta',kayitli:'kayitli'};
 function haritaAc(){$('#harita').hidden=false;
  if(!window.L){$('#cek').innerHTML='<h2>Harita açılamadı</h2>';return}
- if(!harita){harita=L.map('h',{zoomControl:false}).setView([38.43,27.16],11);harita.attributionControl.setPrefix('');
+ if(!harita){harita=L.map('h',{zoomControl:false,scrollWheelZoom:!ICTE}).setView([38.43,27.16],11);harita.attributionControl.setPrefix('');
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap katkıcıları'}).addTo(harita);
   harita.on('zoomend',isaretle)}
  harita.invalidateSize();isaretle();cekmece();sigdir()}

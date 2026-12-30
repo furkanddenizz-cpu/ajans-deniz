@@ -136,8 +136,8 @@ $$('.oynatici:has(button)').forEach(o=>$('button',o).onclick=()=>{
 const cubuk=(()=>{const d=document.createElement('div');d.style.cssText='position:absolute;width:60px;height:60px;overflow:scroll;visibility:hidden';document.body.append(d);const c=d.offsetWidth-d.clientWidth;d.remove();return c})(); /* telefonun icinde kaydirma cubugu gorunmesin */
 $$('[data-telefon]').forEach(e=>{
  if(!matchMedia('(min-width:900px) and (hover:hover)').matches)return;
- new IntersectionObserver((l,g)=>{if(!l[0].isIntersecting)return;g.disconnect();const f=document.createElement('iframe');f.src=e.dataset.telefon;f.title=e.dataset.baslik||e.dataset.ad+' sitesi, canlı';f.loading='eager';f.style.opacity=0;f.onload=()=>setTimeout(()=>f.style.opacity=1,300);
-  const o=()=>{const s=e.clientWidth/390;f.style.width=390+cubuk+'px';f.style.transform=`scale(${s})`;f.style.height=e.clientHeight/s+'px'};o();addEventListener('resize',o);e.append(f)},{rootMargin:'30%'}).observe(e)});
+ new IntersectionObserver((l,g)=>{if(!l[0].isIntersecting)return;g.disconnect();const f=document.createElement('iframe'),ac=()=>{f.src=e.dataset.telefon;e.append(f)}; /* canlı örnek sayfanın kendi resimlerini bekletmesin; adressiz eklenirse boş çerçeve resmi örter */f.title=e.dataset.baslik||e.dataset.ad+' sitesi, canlı';f.loading='eager';f.style.opacity=0;f.onload=()=>setTimeout(()=>f.style.opacity=1,300);
+  const o=()=>{const s=e.clientWidth/390;f.style.width=390+cubuk+'px';f.style.transform=`scale(${s})`;f.style.height=e.clientHeight/s+'px'};o();addEventListener('resize',o);document.readyState==='complete'?ac():addEventListener('load',ac,{once:true})},{rootMargin:'30%'}).observe(e)});
 $$('.canli').forEach(c=>$('.bsl',c).onclick=()=>{
  if(!genis.matches){open(c.dataset.canli,'_blank','noopener');return}
  const f=document.createElement('iframe');f.src=c.dataset.canli;f.title='Nalçakan Rezidans, gezilebilir 3D maket';f.allow='fullscreen; gyroscope; accelerometer';$('.bsl',c).remove();c.append(f);f.focus()});
